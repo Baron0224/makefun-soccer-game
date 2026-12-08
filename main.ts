@@ -9,7 +9,7 @@
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   buildDossier,
@@ -23,6 +23,16 @@ import {
 
 const repoRoot = fileURLToPath(new URL('.', import.meta.url));
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// The output directory must not sit inside the repo: copying game/ into
+// it would copy the entry into itself and pollute the source tree.
+const resolvedOut = resolve(outDir);
+const resolvedRepo = resolve(repoRoot);
+if (resolvedOut === resolvedRepo || resolvedOut.startsWith(resolvedRepo + '/')) {
+  console.error(`main.ts: MAKEFUN_OUTPUT_DIR must be outside the repo, got ${outDir}`);
+  process.exitCode = 1;
+  process.exit(1);
+}
 
 // Fail fast, with a plain message, when the entry is missing a piece the
 // dossier library would only refuse later: the playable page, or the
